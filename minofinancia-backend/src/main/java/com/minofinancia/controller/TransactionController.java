@@ -10,6 +10,7 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/api/transactions")
+@CrossOrigin(origins = "http://localhost:4200")
 public class TransactionController {
 
     @Autowired
@@ -17,40 +18,38 @@ public class TransactionController {
 
     @GetMapping
     public List<Transaction> getAllTransactions() {
-        return transactionService.findAll();
+        return transactionService.getAllTransactions();
     }
 
     @GetMapping("/{id}")
     public ResponseEntity<Transaction> getTransactionById(@PathVariable Long id) {
-        return transactionService.findById(id)
+        return transactionService.getTransactionById(id)
                 .map(ResponseEntity::ok)
                 .orElse(ResponseEntity.notFound().build());
     }
 
     @PostMapping
     public Transaction createTransaction(@RequestBody Transaction transaction) {
-        return transactionService.save(transaction);
+        return transactionService.createTransaction(transaction);
     }
 
     @PutMapping("/{id}")
     public ResponseEntity<Transaction> updateTransaction(@PathVariable Long id, @RequestBody Transaction transactionDetails) {
-        return transactionService.findById(id)
-                .map(transaction -> {
-                    transaction.setDescription(transactionDetails.getDescription());
-                    transaction.setAmount(transactionDetails.getAmount());
-                    transaction.setDate(transactionDetails.getDate());
-                    transaction.setCategory(transactionDetails.getCategory());
-                    Transaction updatedTransaction = transactionService.save(transaction);
-                    return ResponseEntity.ok(updatedTransaction);
-                }).orElse(ResponseEntity.notFound().build());
+        try {
+            Transaction updatedTransaction = transactionService.updateTransaction(id, transactionDetails);
+            return ResponseEntity.ok(updatedTransaction);
+        } catch (RuntimeException e) {
+            return ResponseEntity.notFound().build();
+        }
     }
 
     @DeleteMapping("/{id}")
-    public ResponseEntity<Object> deleteTransaction(@PathVariable Long id) {
-        return transactionService.findById(id)
+    public ResponseEntity<Void> deleteTransaction(@PathVariable Long id) {
+        return transactionService.getTransactionById(id)
                 .map(transaction -> {
-                    transactionService.deleteById(id);
-                    return ResponseEntity.noContent().build();
-                }).orElse(ResponseEntity.notFound().build());
+                    transactionService.deleteTransaction(id);
+                    return ResponseEntity.noContent().<Void>build();
+                })
+                .orElse(ResponseEntity.notFound().build());
     }
 }
